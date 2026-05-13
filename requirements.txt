@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+requests
+pydantic
+PyQt5
+pypdf
