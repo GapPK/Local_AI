@@ -200,8 +200,9 @@ def build_context_block(query: str, top_k: int = 4) -> str:
         return ""
 
     parts = [
-        "Use the following local knowledge base context when relevant.",
-        "If the context is insufficient, say so briefly instead of inventing a citation.",
+        "Use ONLY the following local knowledge base context to answer the question.",
+        "Do not use outside knowledge or guesswork.",
+        "If the context is insufficient, say that the answer was not found in the documents.",
         "",
     ]
     for item in results:

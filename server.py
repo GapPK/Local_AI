@@ -14,6 +14,13 @@ OLLAMA_CHAT_URL = "http://localhost:11434/api/chat"
 OLLAMA_TAGS_URL = "http://localhost:11434/api/tags"
 DEFAULT_MODEL_NAME = "llama3.2:1b"
 REQUEST_TIMEOUT = 300
+DOC_ONLY_POLICY = """
+Answer using only the provided local document context.
+Do not use outside knowledge, assumptions, or prior memory.
+If the answer is not explicitly supported by the provided context, reply that the information
+was not found in the documents. In Thai, use: "ไม่พบข้อมูลในเอกสารที่มี".
+Keep the answer concise and cite the document source when possible.
+""".strip()
 
 BASE_SYSTEM_PROMPT = """
 You are a local AI assistant for radiography and radiation training.
@@ -82,9 +89,20 @@ def build_messages(req: ChatRequest) -> List[dict]:
     messages = [{"role": "system", "content": system_prompt}]
 
     if req.use_rag:
+        messages.append({"role": "system", "content": DOC_ONLY_POLICY})
         context_block = build_context_block(req.message, top_k=4)
         if context_block:
             messages.append({"role": "system", "content": context_block})
+        else:
+            messages.append(
+                {
+                    "role": "system",
+                    "content": (
+                        "No relevant document context was retrieved for this question. "
+                        "If the documents do not contain the answer, reply that the information was not found in the documents."
+                    ),
+                }
+            )
 
     for item in req.messages:
         if item.role == "system":
@@ -123,7 +141,7 @@ def stream_ollama(messages: List[dict], model_name: str):
                 "messages": messages,
                 "stream": True,
                 "options": {
-                    "temperature": 0.3
+                    "temperature": 0.1
                 },
             },
             stream=True,
@@ -164,7 +182,7 @@ async def stream_ollama_for_client(request: Request, messages: List[dict], model
                 "messages": messages,
                 "stream": True,
                 "options": {
-                    "temperature": 0.3
+                    "temperature": 0.1
                 },
             },
             stream=True,
